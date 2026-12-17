@@ -1,0 +1,103 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage[margin=2.5cm]{geometry}
+
+\title{Rede bayesiana de falha e alarme}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{Problema e escopo}
+
+Considere o seguinte texto fictício.
+\begin{quote}
+Em uma inspeção, 10\% dos equipamentos apresentam falha. O alarme é
+acionado em 80\% das inspeções de equipamentos com falha e em 5\%
+das inspeções de equipamentos sem falha.
+\end{quote}
+
+A unidade de análise é uma inspeção de um equipamento na população
+descrita. A consulta estima a probabilidade de existir uma falha após
+observar o acionamento do alarme na mesma inspeção.
+
+\section{Variáveis e estrutura}
+
+\begin{tabular}{@{}llll@{}}
+\toprule
+Símbolo & Identificador Python & Estados & Significado \\
+\midrule
+$F$ & \texttt{falha} & sim, não & Falha presente na inspeção \\
+$A$ & \texttt{alarme} & sim, não & Alarme acionado na inspeção \\
+\bottomrule
+\end{tabular}
+
+O grafo é $F\to A$. O texto fornece a prevalência de falha e a taxa de
+alarme em cada estado de falha, o que sustenta a fatoração abaixo. O
+alarme é uma medida indireta da falha, e $F$ permanece desconhecido na
+consulta. Entre os dois nós, o grafo admite dependência sem impor
+independências condicionais adicionais.
+
+\section{Modelo probabilístico}
+
+A distribuição conjunta é
+\[
+P(F=f,A=a)=P(F=f)P(A=a\mid F=f).
+\]
+A prevalência informada dá $P(F=\mathrm{sim})=1/10$ e o complemento dá
+$P(F=\mathrm{n\tilde{a}o})=9/10$. Para o alarme, os valores da coluna
+\emph{sim} vêm do texto fictício e os da coluna \emph{não} são
+calculados por complemento em cada linha.
+
+\begin{center}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Estado de $F$ & $P(A=\mathrm{sim}\mid F)$ & $P(A=\mathrm{n\tilde{a}o}\mid F)$ \\
+\midrule
+sim & $4/5$ & $1/5$ \\
+não & $1/20$ & $19/20$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Consulta e verificação}
+
+A probabilidade de observar o alarme é a soma das massas conjuntas para
+os dois estados possíveis da falha.
+\begin{align*}
+P(A=\mathrm{sim})
+  &= \sum_{f} P(F=f) P(A=\mathrm{sim}\mid F=f) \\
+  &= \frac{1}{10}\cdot\frac{4}{5}+\frac{9}{10}\cdot\frac{1}{20}
+   = \frac{1}{8}.
+\end{align*}
+Aplicando a regra de Bayes,
+\begin{align*}
+P(F=\mathrm{sim}\mid A=\mathrm{sim})
+  &= \frac{P(F=\mathrm{sim})P(A=\mathrm{sim}\mid F=\mathrm{sim})}
+           {P(A=\mathrm{sim})} \\
+  &= \frac{(1/10)(4/5)}{1/8}=\frac{16}{25}=0{,}64.
+\end{align*}
+A posteriori do outro estado é $9/25$. O resultado assume as taxas
+informadas para a população da consulta. A extrapolação a outra população
+exige reavaliar a prevalência e as taxas de acionamento.
+
+\section{Execução}
+
+Execute com Python 3.10 ou posterior, a partir do diretório dos arquivos.
+\begin{verbatim}
+python3 modelo.py
+python3 modelo.py falha -e alarme=sim
+pdflatex -halt-on-error relatorio.tex
+\end{verbatim}
+O primeiro comando exibe a estrutura. O segundo retorna a distribuição
+posterior de \texttt{falha} em JSON, com probabilidades racionais
+\texttt{16/25} e \texttt{9/25}. O algoritmo condiciona os fatores na
+evidência, soma sobre variáveis ocultas quando presentes e normaliza a
+distribuição dos alvos.
+
+\end{document}

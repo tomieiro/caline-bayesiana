@@ -1,0 +1,11 @@
+@aicp v=semver:0.3.0 id=caline-bayesiana kind=skill summary="Extração de redes bayesianas a partir de texto com saídas Python e LaTeX"
+@stack lang=set[enum]:[markdown,python,latex] runtime=set[enum]:[python,pdflatex]
+@agent read=list[atom]:[@aicp,@stack,@mod,@surface,@resolver,@inv] verify=bool:true update_on_arch_change=bool:true mode=guided
+@mod modelagem kind=docs owns=set[id]:[extracao,relatorio] entry=list[path]:[SKILL.md,references/matematica.md,assets/relatorio.tex]
+@mod inferencia kind=lib owns=set[id]:[rede,consulta] entry=list[path]:[assets/modelo.py]
+@surface extracao owner=modelagem kind=skill visibility=public evidence=list[path]:[SKILL.md]
+@surface consulta owner=inferencia kind=cli visibility=public evidence=list[path]:[assets/modelo.py]
+@resolver editar-modelagem target=mod.modelagem intent=edit go=list[path]:[SKILL.md,references/matematica.md,assets/relatorio.tex] verify=list[string]:["pdflatex -halt-on-error -output-directory=$(mktemp -d) assets/relatorio.tex"]
+@resolver editar-inferencia target=mod.inferencia intent=edit go=list[path]:[assets/modelo.py,references/matematica.md] verify=list[string]:["python3 assets/modelo.py falha -e alarme=sim"]
+@inv rede-valida scope=inferencia rule="Grafo acíclico e soma 1 nas linhas de probabilidade fornecidas" enforce=list[path]:[assets/modelo.py]
+@inv origem-parametros scope=modelagem rule="Registrar proveniência dos parâmetros e lacunas do texto" evidence=list[path]:[SKILL.md,assets/relatorio.tex]
